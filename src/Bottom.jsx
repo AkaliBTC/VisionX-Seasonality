@@ -482,8 +482,21 @@ export default function Bottom({ lang = "de" }) {
       const queue = [];
       for (let i = 0; i < missing.length; i += 10) queue.push({ syms: missing.slice(i, i + 10), tries: 0 });
       let loaded = 0, lastErr = "";
+      // Fehlschläge aus der ersten Runde bekommen nach kurzer Pause einen
+      // zweiten Versuch (Yahoo drosselt zeitweise). Erst wer dann immer noch
+      // fehlt, fliegt aus der Liste — vorher verschwanden bei einem kurzen
+      // Engpass ganze Länderlisten dauerhaft.
+      let retryLater = [], retried = false;
       try {
-        while (queue.length) {
+        while (queue.length || (retryLater.length && !retried)) {
+          if (!queue.length) {
+            retried = true;
+            await new Promise(r => setTimeout(r, 2500));
+            if (!alive) return;
+            for (let i = 0; i < retryLater.length; i += 10) queue.push({ syms: retryLater.slice(i, i + 10), tries: 0, retry: true });
+            retryLater = [];
+            continue;
+          }
           const job = queue.shift();
           const chunk = job.syms;
           let res;
@@ -501,7 +514,7 @@ export default function Bottom({ lang = "de" }) {
             }
             if (!m && chunk.length > 1) {                 // Netzwerkfehler → aufteilen
               const h = Math.ceil(chunk.length / 2);
-              queue.unshift({ syms: chunk.slice(0, h), tries: 0 }, { syms: chunk.slice(h), tries: 0 });
+              queue.unshift({ syms: chunk.slice(0, h), tries: 0, retry: job.retry }, { syms: chunk.slice(h), tries: 0, retry: job.retry });
               continue;
             }
             lastErr = m ? "Rate-Limit erreicht" : msg;
@@ -511,7 +524,7 @@ export default function Bottom({ lang = "de" }) {
           if (!res.ok) {
             if (res.status >= 500 && chunk.length > 1) {   // Timeout/Serverfehler → halbieren
               const h = Math.ceil(chunk.length / 2);
-              queue.unshift({ syms: chunk.slice(0, h), tries: 0 }, { syms: chunk.slice(h), tries: 0 });
+              queue.unshift({ syms: chunk.slice(0, h), tries: 0, retry: job.retry }, { syms: chunk.slice(h), tries: 0, retry: job.retry });
               continue;
             }
             lastErr = `API ${res.status}`;
@@ -533,7 +546,8 @@ export default function Bottom({ lang = "de" }) {
             });
           }
           const bad = json.failed || [];
-          if (bad.length) {
+          if (bad.length && !job.retry) retryLater.push(...bad);
+          else if (bad.length) {
             setFailed(f => [...new Set([...f, ...bad])]);
             setList(l => l.filter(s => !bad.includes(s)));
           }

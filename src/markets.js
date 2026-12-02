@@ -1,3 +1,5 @@
+import { DE_ALL, DE_SECTOR_OF } from "./constituents";
+
 // ═════════════════════════════════════════════════════════════════════════════
 //  VISIONX ANALYTICS · LÄNDERMÄRKTE
 //
@@ -11,13 +13,13 @@
 //  gemessen kürzt sich die Währung raus, und die Frage wird die richtige:
 //  welcher Sektor führt INNERHALB des Marktes.
 //
-//  ⚠ TICKER-LISTEN PRÜFEN
-//  Das sind kuratierte Auswahlen der liquidesten Titel je Index, keine
-//  vollständige Indexmitgliedschaft — für Sektor-Composites ist das sogar
-//  besser, weil illiquide Nachzügler nur Rauschen beitragen. Sie sind aus
-//  Kenntnis geschrieben, nicht gegen ein aktuelles Factsheet abgeglichen.
-//  Symbole, die Yahoo nicht kennt, tauchen im RRG unter "Keine Daten" auf —
-//  diese Liste ist die Korrekturliste. Indexänderungen hier pflegen.
+//  STAND 2. DEZEMBER 2026
+//  "full"-Märkte (DE, FR, UK, CH, NL, IT, ES, IN) sind gegen die aktuelle
+//  Indexmitgliedschaft abgeglichen (Index-Reviews bis Sept/Nov 2026, FTSE 100
+//  per ETF-Bestand 30.11.2026). Die "core"-Märkte sind kuratierte Auswahlen
+//  der liquidesten Titel; dort sind nur belegte Delistings und Umbenennungen
+//  nachgezogen. Symbole, die Yahoo nicht kennt, tauchen im RRG unter
+//  "Keine Daten" auf — das ist die Korrekturliste. Indexänderungen hier pflegen.
 // ═════════════════════════════════════════════════════════════════════════════
 
 // SPDR-Kürzel → Klartext. Bewusst identisch zur US-Benennung, damit die
@@ -38,129 +40,131 @@ export const SECTOR_LABELS = {
 
 export const SECTOR_ORDER = ["XLK", "XLF", "XLV", "XLY", "XLP", "XLE", "XLI", "XLB", "XLU", "XLC", "XLRE"];
 
-// ── DEUTSCHLAND · DAX 40 + MDAX-Kern ─────────────────────────────────────────
-const DE = {
-  XLK: ["SAP.DE", "IFX.DE", "WAF.DE", "AIXA.DE", "BC8.DE", "NEM.DE", "TLX.DE"],
-  XLF: ["ALV.DE", "MUV2.DE", "DBK.DE", "CBK.DE", "DB1.DE", "HNR1.DE"],
-  XLV: ["BAYN.DE", "FRE.DE", "SHL.DE", "MRK.DE", "QIA.DE", "SRT3.DE", "AFX.DE"],
-  XLY: ["MBG.DE", "BMW.DE", "P911.DE", "PAH3.DE", "VOW3.DE", "CON.DE", "ADS.DE", "ZAL.DE", "PUM.DE", "BOSS.DE"],
-  XLP: ["BEI.DE", "HEN3.DE", "SY1.DE"],
-  XLI: ["SIE.DE", "AIR.DE", "MTX.DE", "RHM.DE", "DHL.DE", "DTG.DE", "KGX.DE", "LHA.DE", "FRA.DE", "JUN3.DE"],
-  XLB: ["BAS.DE", "1COV.DE", "BNR.DE", "HEI.DE", "LXS.DE", "WCH.DE", "EVK.DE", "SDF.DE", "TKA.DE"],
-  XLU: ["RWE.DE", "EOAN.DE", "ENR.DE"],
-  XLC: ["DTE.DE", "RRTL.DE"],
-  XLRE: ["VNA.DE", "LEG.DE", "TEG.DE"],
-};
+// ── DEUTSCHLAND · DAX 40 + MDAX (vollständig, Stand Dez 2026) ────────────────
+// Aus constituents.js abgeleitet, damit DAX/MDAX nur an einer Stelle gepflegt
+// werden. Reihenfolge der Sektoren wie überall.
+const DE = (() => {
+  const out = {};
+  for (const sym of DE_ALL) {
+    const sec = DE_SECTOR_OF[sym];
+    if (!sec) continue;
+    (out[sec] = out[sec] || []).push(sym);
+  }
+  return out;
+})();
 
-// ── FRANKREICH · CAC 40 (vollständig) ────────────────────────────────────────
+// ── FRANKREICH · CAC 40 (vollständig, Stand Dez 2026) ───────────────────────
 const FR = {
-  XLK: ["STM.PA", "CAP.PA", "DSY.PA", "SW.PA"],
-  XLF: ["BNP.PA", "ACA.PA", "GLE.PA", "CS.PA"],
-  XLV: ["SAN.PA", "EL.PA"],
-  XLY: ["MC.PA", "RMS.PA", "KER.PA", "STLAP.PA", "RNO.PA", "AC.PA", "EDEN.PA"],
+  XLK: ["CAP.PA", "DSY.PA", "STMPA.PA"],
+  XLF: ["BNP.PA", "ACA.PA", "GLE.PA", "CS.PA", "ENX.PA"],
+  XLV: ["SAN.PA", "EL.PA", "ERF.PA"],
+  XLY: ["MC.PA", "RMS.PA", "KER.PA", "STLAP.PA", "RNO.PA", "AC.PA", "ML.PA"],
   XLP: ["OR.PA", "RI.PA", "BN.PA", "CA.PA"],
   XLE: ["TTE.PA"],
-  XLI: ["AIR.PA", "SU.PA", "SAF.PA", "DG.PA", "LR.PA", "HO.PA", "ALO.PA", "BOL.PA"],
-  XLB: ["AI.PA", "SGO.PA", "AKE.PA", "ERF.PA"],
+  XLI: ["AIR.PA", "SU.PA", "SAF.PA", "DG.PA", "LR.PA", "HO.PA", "EN.PA", "BVI.PA", "FGR.PA",
+        "SGO.PA"],
+  XLB: ["AI.PA", "MT.AS"],
   XLU: ["ENGI.PA", "VIE.PA"],
-  XLC: ["ORA.PA", "PUB.PA", "VIV.PA", "TEP.PA"],
+  XLC: ["ORA.PA", "PUB.PA"],
   XLRE: ["URW.PA"],
 };
 
-// ── GROSSBRITANNIEN · FTSE 100 (vollständig) ─────────────────────────────────
+// ── GROSSBRITANNIEN · FTSE 100 (vollständig, Stand 30.11.2026) ───────────────
 const UK = {
-  XLK: ["SGE.L", "EXPN.L", "AVST.L", "SPX.L"],
-  XLF: ["HSBA.L", "BARC.L", "LLOY.L", "NWG.L", "STAN.L", "PRU.L", "LGEN.L", "AV.L",
-        "LSEG.L", "III.L", "ABDN.L", "SDR.L", "HL.L", "PHNX.L", "BEZ.L", "HSX.L",
-        "ADM.L", "SJP.L", "ICG.L", "MNG.L"],
+  XLK: ["SGE.L", "CCC.L"],
+  XLF: ["HSBA.L", "BARC.L", "LLOY.L", "NWG.L", "STAN.L", "PRU.L", "LGEN.L", "AV.L", "LSEG.L",
+        "III.L", "ABDN.L", "SDLF.L", "STJ.L", "ICG.L", "MNG.L", "ADM.L", "HSX.L", "BGEO.L",
+        "IGG.L", "INVP.L", "PSH.L", "SMT.L", "FCIT.L", "PCT.L", "ALW.L"],
   XLV: ["AZN.L", "GSK.L", "HLN.L", "SN.L", "CTEC.L"],
-  XLY: ["NXT.L", "IHG.L", "WTB.L", "FLTR.L", "BDEV.L", "PSN.L", "TW.L", "BKG.L",
-        "ENT.L", "JD.L", "BRBY.L", "FRAS.L", "HWDN.L", "CCL.L", "MKS.L", "AUTO.L"],
-  XLP: ["ULVR.L", "DGE.L", "BATS.L", "IMB.L", "TSCO.L", "SBRY.L", "OCDO.L", "CPG.L"],
-  XLE: ["SHEL.L", "BP.L", "HBR.L"],
-  XLI: ["BA.L", "RR.L", "SMIN.L", "MRO.L", "IAG.L", "BNZL.L", "RTO.L", "DCC.L",
-        "WEIR.L", "IMI.L", "BAB.L", "RMV.L", "ITRK.L"],
-  XLB: ["RIO.L", "AAL.L", "GLEN.L", "ANTO.L", "CRDA.L", "MNDI.L", "SMDS.L", "FRES.L", "EDV.L"],
-  XLU: ["NG.L", "SSE.L", "SVT.L", "UU.L", "CNA.L", "PNN.L", "DRX.L"],
-  XLC: ["VOD.L", "BT-A.L", "ITV.L", "REL.L", "PSON.L", "INF.L", "WPP.L"],
-  XLRE: ["LAND.L", "BLND.L", "SGRO.L", "UTG.L", "DLN.L", "BBOX.L"],
+  XLY: ["NXT.L", "IHG.L", "WTB.L", "BTRW.L", "JD.L", "BRBY.L", "HWDN.L", "KGF.L", "GAW.L",
+        "CPG.L"],
+  XLP: ["ULVR.L", "DGE.L", "BATS.L", "IMB.L", "TSCO.L", "SBRY.L", "MKS.L", "ABF.L", "CCEP.L",
+        "CCH.L", "RKT.L"],
+  XLE: ["SHEL.L", "BP.L", "ITH.L"],
+  XLI: ["BA.L", "RR.L", "SMIN.L", "MRO.L", "IAG.L", "BNZL.L", "RTO.L", "DCC.L", "WEIR.L",
+        "IMI.L", "BAB.L", "ITRK.L", "EXPN.L", "HLMA.L", "DPLM.L", "SPX.L", "EZJ.L", "BBY.L",
+        "REL.L"],
+  XLB: ["RIO.L", "AAL.L", "GLEN.L", "ANTO.L", "CRDA.L", "FRES.L", "EDV.L"],
+  XLU: ["NG.L", "SSE.L", "SVT.L", "UU.L", "CNA.L", "MTLN.L"],
+  XLC: ["VOD.L", "BT-A.L", "AAF.L", "PSON.L", "INF.L", "WPP.L", "AUTO.L"],
+  XLRE: ["LAND.L", "BLND.L", "SGRO.L", "LMP.L", "BBOX.L"],
 };
 
-// ── SCHWEIZ · SMI + SMIM-Kern (vollständig) ──────────────────────────────────
+// ── SCHWEIZ · SMI + SMIM (Stand nach Review 21.09.2026) ──────────────────────
 const CH = {
-  XLK: ["LOGN.SW", "TEMN.SW", "INRN.SW", "ALSN.SW"],
-  XLF: ["UBSG.SW", "ZURN.SW", "SREN.SW", "SLHN.SW", "PGHN.SW", "BAER.SW", "PARG.SW",
-        "CMBN.SW", "VONN.SW", "HELN.SW"],
-  XLV: ["NOVN.SW", "ROG.SW", "LONN.SW", "ALC.SW", "SOON.SW", "BACHEM.SW", "TECN.SW", "SDZ.SW"],
-  XLY: ["CFR.SW", "UHR.SW", "DOKA.SW", "BARN.SW"],
-  XLP: ["NESN.SW", "EMMN.SW", "LISN.SW"],
-  XLI: ["ABBN.SW", "GEBN.SW", "SCHP.SW", "ADEN.SW", "KNIN.SW", "SGSN.SW", "VACN.SW",
-        "BUCN.SW", "BELIMO.SW", "SIGN.SW", "RIEN.SW"],
-  XLB: ["SIKA.SW", "HOLN.SW", "GIVN.SW", "CLN.SW", "EMSN.SW"],
+  XLK: ["LOGN.SW", "TEMN.SW", "AMS.SW"],
+  XLF: ["UBSG.SW", "ZURN.SW", "SREN.SW", "SLHN.SW", "PGHN.SW", "BAER.SW", "HBAN.SW"],
+  XLV: ["NOVN.SW", "ROG.SW", "LONN.SW", "ALC.SW", "GALD.SW", "SDZ.SW", "SOON.SW", "STMN.SW",
+        "TECN.SW", "GALE.SW"],
+  XLY: ["CFR.SW", "UHR.SW", "AVOL.SW"],
+  XLP: ["NESN.SW", "BARN.SW", "LISP.SW"],
+  XLI: ["ABBN.SW", "GEBN.SW", "SCHP.SW", "ADEN.SW", "KNIN.SW", "SGSN.SW", "VACN.SW", "BEAN.SW",
+        "FHZN.SW", "GF.SW"],
+  XLB: ["SIKA.SW", "HOLN.SW", "GIVN.SW", "AMRZ.SW", "EMSN.SW", "SIGN.SW", "DSFIR.SW"],
   XLU: ["BKW.SW"],
   XLC: ["SCMN.SW"],
-  XLRE: ["SPSN.SW", "PSPN.SW", "ALLN.SW"],
+  XLRE: ["SPSN.SW", "PSPN.SW"],
 };
 
-// ── NIEDERLANDE · AEX (vollständig) ──────────────────────────────────────────
+// ── NIEDERLANDE · AEX (Stand Dez 2026) ──────────────────────────────────────
 const NL = {
-  XLK: ["ASML.AS", "ASM.AS", "BESI.AS", "ADYEN.AS"],
-  XLF: ["INGA.AS", "ABN.AS", "NN.AS", "ASRNL.AS", "AGN.AS"],
+  XLK: ["ASML.AS", "ASM.AS", "BESI.AS"],
+  XLF: ["INGA.AS", "ABN.AS", "NN.AS", "ASRNL.AS", "AGN.AS", "EXO.AS", "CVC.AS", "ADYEN.AS"],
   XLV: ["PHIA.AS"],
-  XLY: ["HEIO.AS", "PRX.AS"],
-  XLP: ["HEIA.AS", "AD.AS", "IMCD.AS"],
-  XLE: ["SHELL.AS"],
-  XLI: ["WKL.AS", "RAND.AS", "AALB.AS", "BAMNB.AS", "ARCAD.AS"],
-  XLB: ["AKZA.AS", "DSFIR.AS", "AMG.AS"],
-  XLU: ["ALFEN.AS"],
-  XLC: ["KPN.AS"],
-  XLRE: ["URW.AS", "WHA.AS"],
+  XLY: ["PRX.AS"],
+  XLP: ["UNA.AS", "HEIA.AS", "AD.AS", "MICC.AS"],
+  XLE: ["SHELL.AS", "SBMO.AS"],
+  XLI: ["WKL.AS", "REN.AS", "IMCD.AS", "AALB.AS"],
+  XLB: ["AKZA.AS", "DSFIR.AS", "MT.AS"],
+  XLC: ["KPN.AS", "UMG.AS"],
+  XLRE: ["WDP.BR"],
 };
 
-// ── ITALIEN · FTSE MIB (vollständig) ─────────────────────────────────────────
+// ── ITALIEN · FTSE MIB (vollständig, Stand 13.11.2026) ───────────────────────
 const IT = {
-  XLK: ["STM.MI", "PRY.MI", "REY.MI"],
-  XLF: ["ISP.MI", "UCG.MI", "G.MI", "BAMI.MI", "BMPS.MI", "MB.MI", "UNI.MI",
-        "BGN.MI", "BPE.MI", "FBK.MI", "AZM.MI", "BPSO.MI"],
-  XLV: ["REC.MI", "DIA.MI", "AMP.MI"],
-  XLY: ["RACE.MI", "STLAM.MI", "MONC.MI", "BC.MI", "IVG.MI"],
+  XLK: ["STMMI.MI", "TPRO.MI"],
+  XLF: ["ISP.MI", "UCG.MI", "G.MI", "BAMI.MI", "BMPS.MI", "MB.MI", "UNI.MI", "BGN.MI",
+        "BPE.MI", "FBK.MI", "AZM.MI", "BMED.MI", "PST.MI", "NEXI.MI"],
+  XLV: ["AMP.MI"],
+  XLY: ["RACE.MI", "STLAM.MI", "MONC.MI", "BC.MI", "LTMC.MI", "PIRC.MI"],
   XLP: ["CPR.MI"],
   XLE: ["ENI.MI", "TEN.MI", "SPM.MI"],
-  XLI: ["LDO.MI", "IG.MI", "CNHI.MI", "INW.MI", "PST.MI", "MONI.MI"],
-  XLB: ["BZU.MI", "PIRC.MI"],
-  XLU: ["ENEL.MI", "TRN.MI", "SRG.MI", "A2A.MI", "HER.MI", "ERG.MI"],
-  XLC: ["TIT.MI", "MFEB.MI"],
+  XLI: ["LDO.MI", "PRY.MI", "FCT.MI", "AVIO.MI"],
+  XLB: ["BZU.MI"],
+  XLU: ["ENEL.MI", "TRN.MI", "SRG.MI", "A2A.MI", "HER.MI", "IG.MI"],
+  XLC: ["TIT.MI", "INW.MI"],
 };
 
-// ── SPANIEN · IBEX 35 (vollständig) ──────────────────────────────────────────
+// ── SPANIEN · IBEX 35 (vollständig, Stand Dez 2026) ─────────────────────────
 const ES = {
   XLK: ["AMS.MC", "IDR.MC"],
   XLF: ["SAN.MC", "BBVA.MC", "CABK.MC", "SAB.MC", "BKT.MC", "UNI.MC", "MAP.MC"],
-  XLV: ["GRF.MC", "ROVI.MC", "FDR.MC"],
-  XLY: ["ITX.MC", "MEL.MC", "IAG.MC"],
-  XLP: ["EBRO.MC", "VIS.MC"],
+  XLV: ["GRF.MC", "ROVI.MC"],
+  XLY: ["ITX.MC"],
+  XLP: ["PUIG.MC"],
   XLE: ["REP.MC"],
-  XLI: ["FER.MC", "ACS.MC", "AENA.MC", "ACX.MC", "SLR.MC", "ANA.MC", "CIE.MC", "LOG.MC"],
-  XLB: ["ANE.MC"],
-  XLU: ["IBE.MC", "ELE.MC", "NTGY.MC", "RED.MC", "ENG.MC", "SCYR.MC"],
+  XLI: ["FER.MC", "ACS.MC", "AENA.MC", "ANA.MC", "SCYR.MC", "LOG.MC", "IAG.MC", "FDR.MC"],
+  XLB: ["ACX.MC", "MTS.MC"],
+  XLU: ["IBE.MC", "ELE.MC", "NTGY.MC", "RED.MC", "ENG.MC", "ANE.MC", "SLR.MC"],
   XLC: ["TEF.MC", "CLNX.MC"],
   XLRE: ["MRL.MC", "COL.MC"],
 };
 
-// ── INDIEN · NIFTY 50 (vollständig) ──────────────────────────────────────────
+// ── INDIEN · NIFTY 50 (vollständig, Stand nach Rebalancing 30.09.2026) ──────
 const IN = {
-  XLK: ["TCS.NS", "INFY.NS", "HCLTECH.NS", "WIPRO.NS", "TECHM.NS", "LTIM.NS"],
+  XLK: ["TCS.NS", "INFY.NS", "HCLTECH.NS", "TECHM.NS"],
   XLF: ["HDFCBANK.NS", "ICICIBANK.NS", "SBIN.NS", "KOTAKBANK.NS", "AXISBANK.NS",
-        "BAJFINANCE.NS", "BAJAJFINSV.NS", "INDUSINDBK.NS", "HDFCLIFE.NS", "SBILIFE.NS",
-        "SHRIRAMFIN.NS", "JIOFIN.NS"],
-  XLV: ["SUNPHARMA.NS", "CIPLA.NS", "DRREDDY.NS", "APOLLOHOSP.NS", "DIVISLAB.NS"],
-  XLY: ["MARUTI.NS", "M&M.NS", "TATAMOTORS.NS", "BAJAJ-AUTO.NS", "EICHERMOT.NS",
-        "HEROMOTOCO.NS", "TITAN.NS", "TRENT.NS"],
-  XLP: ["HINDUNILVR.NS", "ITC.NS", "NESTLEIND.NS", "BRITANNIA.NS", "TATACONSUM.NS"],
-  XLE: ["RELIANCE.NS", "ONGC.NS", "BPCL.NS", "COALINDIA.NS"],
-  XLI: ["LT.NS", "ADANIPORTS.NS", "BEL.NS", "ADANIENT.NS"],
-  XLB: ["TATASTEEL.NS", "JSWSTEEL.NS", "HINDALCO.NS", "ULTRACEMCO.NS", "GRASIM.NS", "SHREECEM.NS"],
-  XLU: ["NTPC.NS", "POWERGRID.NS", "TATAPOWER.NS"],
+        "BAJFINANCE.NS", "BAJAJFINSV.NS", "HDFCLIFE.NS", "SBILIFE.NS", "SHRIRAMFIN.NS",
+        "JIOFIN.NS", "BSE.NS"],
+  XLV: ["SUNPHARMA.NS", "CIPLA.NS", "DRREDDY.NS", "APOLLOHOSP.NS", "MAXHEALTH.NS"],
+  XLY: ["MARUTI.NS", "M&M.NS", "TMPV.NS", "BAJAJ-AUTO.NS", "EICHERMOT.NS", "TITAN.NS",
+        "TRENT.NS", "ETERNAL.NS"],
+  XLP: ["HINDUNILVR.NS", "ITC.NS", "NESTLEIND.NS", "TATACONSUM.NS"],
+  XLE: ["RELIANCE.NS", "ONGC.NS", "COALINDIA.NS"],
+  XLI: ["LT.NS", "ADANIPORTS.NS", "BEL.NS", "ADANIENT.NS", "INDIGO.NS"],
+  XLB: ["TATASTEEL.NS", "JSWSTEEL.NS", "HINDALCO.NS", "ULTRACEMCO.NS", "GRASIM.NS",
+        "ASIANPAINT.NS"],
+  XLU: ["NTPC.NS", "POWERGRID.NS"],
   XLC: ["BHARTIARTL.NS"],
 };
 
@@ -202,7 +206,7 @@ const CA = {
   XLY: ["QSR.TO", "DOL.TO", "MG.TO", "GIL.TO", "CTC-A.TO", "ATZ.TO", "LNR.TO"],
   XLP: ["L.TO", "ATD.TO", "MRU.TO", "SAP.TO", "EMP-A.TO", "WN.TO"],
   XLE: ["ENB.TO", "CNQ.TO", "SU.TO", "TRP.TO", "PPL.TO", "IMO.TO", "CVE.TO", "TOU.TO",
-        "ARX.TO", "MEG.TO", "GEI.TO", "KEY.TO"],
+        "ARX.TO", "GEI.TO", "KEY.TO"],
   XLI: ["CNR.TO", "CP.TO", "WCN.TO", "TFII.TO", "TIH.TO", "STN.TO", "WSP.TO", "AC.TO", "RBA.TO"],
   XLB: ["ABX.TO", "AEM.TO", "WPM.TO", "FNV.TO", "TECK-B.TO", "NTR.TO", "K.TO", "FM.TO",
         "IVN.TO", "LUN.TO", "CCO.TO", "PAAS.TO", "WFG.TO", "CAS.TO"],
@@ -215,7 +219,7 @@ const CA = {
 // Wie bei Japan: die großen und mittleren Werte sind drin, der lange Schwanz
 // der ASX 200 nicht. Deckt den überwiegenden Teil der Indexkapitalisierung ab.
 const AU = {
-  XLK: ["XRO.AX", "WTC.AX", "ALU.AX", "NXT.AX", "TNE.AX"],
+  XLK: ["XRO.AX", "WTC.AX", "NXT.AX", "TNE.AX"],
   XLF: ["CBA.AX", "NAB.AX", "WBC.AX", "ANZ.AX", "MQG.AX", "QBE.AX", "SUN.AX",
         "IAG.AX", "BEN.AX", "BOQ.AX", "ASX.AX", "MPL.AX", "AMP.AX", "CGF.AX"],
   XLV: ["CSL.AX", "RMD.AX", "COH.AX", "SHL.AX", "RHC.AX", "FPH.AX", "PME.AX", "ANN.AX"],
@@ -225,7 +229,7 @@ const AU = {
   XLE: ["WDS.AX", "STO.AX", "BPT.AX", "WHC.AX", "NHC.AX", "YAL.AX"],
   XLI: ["TCL.AX", "BXB.AX", "QAN.AX", "ALX.AX", "CPU.AX", "REH.AX", "SVW.AX", "DOW.AX", "AZJ.AX"],
   XLB: ["BHP.AX", "RIO.AX", "FMG.AX", "NST.AX", "S32.AX", "JHX.AX", "MIN.AX",
-        "PLS.AX", "IGO.AX", "LYC.AX", "ORI.AX", "AMC.AX", "EVN.AX", "SFR.AX", "IPL.AX"],
+        "PLS.AX", "IGO.AX", "LYC.AX", "ORI.AX", "AMC.AX", "EVN.AX", "SFR.AX", "DNL.AX"],
   XLU: ["AGL.AX", "ORG.AX", "APA.AX"],
   XLC: ["TLS.AX", "REA.AX", "CAR.AX", "SEK.AX", "NEC.AX"],
   XLRE: ["GMG.AX", "SCG.AX", "SGP.AX", "MGR.AX", "DXS.AX", "VCX.AX", "CHC.AX", "GPT.AX"],
@@ -284,11 +288,10 @@ const BE = {
 const IE = {
   XLF: ["BIRG.IR", "A5G.IR"],
   XLV: ["UPR.IR"],
-  XLY: ["FLTR.IR", "DHG.IR", "GL9.IR"],
+  XLY: ["GL9.IR"],
   XLP: ["GVR.IR", "KRZ.IR"],
   XLI: ["RY4C.IR", "KRX.IR", "GRP.IR"],
-  XLB: ["CRG.IR", "SK3.IR"],
-  XLRE: ["IRES.IR"],
+    XLRE: ["IRES.IR"],
 };
 
 // ── POLEN · WIG20 ────────────────────────────────────────────────────────────
@@ -322,7 +325,7 @@ const CN = {
 // ── HONGKONG · HSI-Kern (lokale Werte) ───────────────────────────────────────
 const HK = {
   XLK: ["0700.HK", "0992.HK", "0285.HK", "0981.HK"],
-  XLF: ["0388.HK", "0011.HK", "0005.HK", "2388.HK", "1299.HK", "0023.HK"],
+  XLF: ["0388.HK", "0005.HK", "2388.HK", "1299.HK", "0023.HK"],
   XLV: ["1093.HK", "1177.HK"],
   XLY: ["0027.HK", "1929.HK"],
   XLP: ["0322.HK", "0288.HK"],
@@ -399,7 +402,7 @@ const TH = {
   XLI: ["AOT.BK", "BEM.BK", "BTS.BK"],
   XLB: ["SCC.BK", "PTTGC.BK", "IVL.BK", "SCGP.BK"],
   XLU: ["GULF.BK", "GPSC.BK", "EGCO.BK", "RATCH.BK", "BGRIM.BK"],
-  XLC: ["ADVANC.BK", "TRUE.BK", "INTUCH.BK"],
+  XLC: ["ADVANC.BK", "TRUE.BK"],
   XLRE: ["LH.BK", "AP.BK", "CPN.BK", "WHA.BK"],
 };
 
@@ -423,11 +426,11 @@ const BR = {
   XLF: ["ITUB4.SA", "BBDC4.SA", "BBAS3.SA", "SANB11.SA", "B3SA3.SA", "BBSE3.SA", "BPAC11.SA"],
   XLV: ["RDOR3.SA", "HAPV3.SA", "FLRY3.SA", "HYPE3.SA"],
   XLY: ["LREN3.SA", "MGLU3.SA", "RENT3.SA", "CVCB3.SA", "AZUL4.SA", "RAIL3.SA"],
-  XLP: ["ABEV3.SA", "JBSS3.SA", "BRFS3.SA", "RAIZ4.SA", "SMTO3.SA", "ASAI3.SA"],
+  XLP: ["ABEV3.SA", "MBRF3.SA", "RAIZ4.SA", "SMTO3.SA", "ASAI3.SA"],
   XLE: ["PETR4.SA", "PETR3.SA", "PRIO3.SA", "UGPA3.SA", "CSAN3.SA"],
-  XLI: ["WEGE3.SA", "EMBR3.SA", "CCRO3.SA"],
+  XLI: ["WEGE3.SA", "EMBJ3.SA", "MOTV3.SA"],
   XLB: ["VALE3.SA", "GGBR4.SA", "CSNA3.SA", "SUZB3.SA", "KLBN11.SA", "BRAP4.SA"],
-  XLU: ["ELET3.SA", "ELET6.SA", "CMIG4.SA", "CPFE3.SA", "EQTL3.SA", "ENGI11.SA", "SBSP3.SA"],
+  XLU: ["AXIA3.SA", "AXIA6.SA", "CMIG4.SA", "CPFE3.SA", "EQTL3.SA", "ENGI11.SA", "SBSP3.SA"],
   XLC: ["VIVT3.SA", "TIMS3.SA"],
   XLRE: ["MRVE3.SA", "CYRE3.SA", "MULT3.SA"],
 };
@@ -437,7 +440,7 @@ const MX = {
   XLF: ["GFNORTEO.MX", "BBAJIOO.MX", "GENTERA.MX", "Q.MX", "BOLSAA.MX"],
   XLV: ["LABB.MX"],
   XLY: ["WALMEX.MX", "LIVEPOLC-1.MX", "ALSEA.MX", "CHDRAUIB.MX"],
-  XLP: ["FEMSAUBD.MX", "KOFUBL.MX", "GRUMAB.MX", "BIMBOA.MX", "LALAB.MX"],
+  XLP: ["FEMSAUBD.MX", "KOFUBL.MX", "GRUMAB.MX", "BIMBOA.MX"],
   XLE: ["ALPEKA.MX"],
   XLI: ["GAPB.MX", "ASURB.MX", "OMAB.MX", "GCARSOA1.MX", "ALFAA.MX"],
   XLB: ["CEMEXCPO.MX", "GMEXICOB.MX", "PE&OLES.MX", "ORBIA.MX"],
@@ -465,7 +468,7 @@ const IL = {
   XLF: ["POLI.TA", "LUMI.TA", "DSCT.TA", "MZTF.TA", "FIBI.TA", "PHOE.TA", "CLIS.TA"],
   XLV: ["TEVA.TA"],
   XLY: ["FOX.TA", "SAE.TA"],
-  XLP: ["STRS.TA", "OSEM.TA"],
+  XLP: ["STRS.TA"],
   XLE: ["NWMD.TA", "DLEKG.TA"],
   XLI: ["ESLT.TA", "ORA.TA", "SHOM.TA"],
   XLB: ["ICL.TA"],
@@ -496,7 +499,7 @@ const TR = {
   XLP: ["ULKER.IS", "CCOLA.IS", "AEFES.IS"],
   XLE: ["TUPRS.IS", "PETKM.IS"],
   XLI: ["THYAO.IS", "PGSUS.IS", "ENKAI.IS", "OYAKC.IS"],
-  XLB: ["EREGL.IS", "KRDMD.IS", "SISE.IS", "KOZAL.IS", "HEKTS.IS"],
+  XLB: ["EREGL.IS", "KRDMD.IS", "SISE.IS", "TRALT.IS", "HEKTS.IS"],
   XLU: ["AKSEN.IS", "ZOREN.IS"],
   XLC: ["TCELL.IS", "TTKOM.IS"],
 };

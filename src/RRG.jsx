@@ -771,6 +771,7 @@ export default function RRG({ lang = "de" }) {
   const [cryptoSector, setCryptoSector] = useState(null); // Krypto-Sektorfilter (null = alle)
   const [cryptoView, setCryptoView] = useState("sectors"); // "sectors" = Sektor-RRG, "coins" = Einzelcoins
   const cacheRef = useRef({});
+  const retriedRef = useRef(new Set());   // Symbole, die schon einen 2. Versuch hatten
 
   // Universum von CoinMarketCap laden, sobald ein CMC-Preset gewählt wird
   useEffect(() => {
@@ -837,10 +838,17 @@ export default function RRG({ lang = "de" }) {
 
   // Lokaler Leitindex, sobald ein Land gewählt ist. Sonst Preset-Benchmark.
   // Ohne das misst man bei ausländischen Titeln zur Hälfte den Wechselkurs.
+  // Liefert Yahoo den lokalen Leitindex nicht (falsches/abgeschaltetes Kürzel,
+  // Drosselung), war bisher das GANZE Land leer: ohne Basis keine Punkte.
+  // Dann misst das Land gegen seinen eigenen Länder-ETF (USD) — der kommt
+  // zuverlässig und ist aus Ebene 1 meist schon im Cache.
+  const benchMissing = Boolean(market && failed.includes(market.bench) && !raw[market.bench]);
   const benchSym = market
-    ? market.bench
+    ? (benchMissing ? country : market.bench)
     : (drill ? (benchMode === "SECTOR" ? drill : preset.bench) : preset.bench);
-  const benchLabel = market ? market.benchLabel : benchSym.replace("-USD", "");
+  const benchLabel = market
+    ? (benchMissing ? `${country} · ETF (USD)` : market.benchLabel)
+    : benchSym.replace("-USD", "");
 
   const universe = useMemo(() => {
     const rm = new Set(removed[viewKey] || []);
@@ -901,6 +909,11 @@ export default function RRG({ lang = "de" }) {
     return [...out].filter(sym => !sym.includes("#"));
   }, [benchSym, universe, countryMembers]);
 
+  const failedShown = useMemo(() => {
+    const need = new Set([...neededSymbols, market?.bench].filter(Boolean));
+    return failed.filter(s => need.has(s) && !raw[s]);
+  }, [failed, neededSymbols, market, raw]);
+
   useEffect(() => {
     let alive = true;
     const missing = neededSymbols.filter(s => !cacheRef.current[s]);
@@ -923,13 +936,39 @@ export default function RRG({ lang = "de" }) {
       setRaw({ ...cacheRef.current });
       mergeNames(partialNames);
     })
-      .then(({ data, failed: f, names: n, limited: l }) => {
+      .then(async ({ data, failed: f, names: n, limited: l }) => {
         if (!alive) return;
         Object.assign(cacheRef.current, data);
         setRaw({ ...cacheRef.current });
         mergeNames(n);
-        setFailed(f);
         setLimited(l || []);
+
+        // Zweiter Versuch für Fehlschläge: Yahoo drosselt Cloud-IPs zeitweise.
+        // Die neue Symbolkombination ist auch ein neuer CDN-Schlüssel, der
+        // Server holt also frisch statt eine gecachte Lücke auszuliefern.
+        const again = f.filter(s => !retriedRef.current.has(s));
+        let still = f.filter(s => retriedRef.current.has(s));
+        if (again.length) {
+          again.forEach(s => retriedRef.current.add(s));
+          await sleep(2500);
+          if (!alive) return;
+          try {
+            const r = await fetchHistories(again, (partial, pn) => {
+              if (!alive) return;
+              Object.assign(cacheRef.current, partial);
+              setRaw({ ...cacheRef.current });
+              mergeNames(pn);
+            });
+            if (!alive) return;
+            Object.assign(cacheRef.current, r.data);
+            setRaw({ ...cacheRef.current });
+            mergeNames(r.names);
+            still = still.concat(r.failed, r.limited || []);
+          } catch { still = still.concat(again); }
+        }
+        // Fehlschläge sammeln statt überschreiben: sonst würde ein späterer
+        // Lauf den fehlenden Leitindex "vergessen" und die Ersatz-Basis kippen
+        setFailed(prev => [...new Set([...prev.filter(s => !cacheRef.current[s]), ...still])]);
       })
       .catch(e => alive && setError(e.message))
       .finally(() => alive && setLoading(false));
@@ -1357,14 +1396,15 @@ export default function RRG({ lang = "de" }) {
             <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 10, color: "#8f8f8f" }}>
               {items.length}/{universe.length} {T.loadedOf} · {limited.length}× 429
             </span>
-            <button className="vsx-btn" style={{ ...pill(false), fontSize: 9 }} onClick={() => { cacheRef.current = {}; setRaw({}); setLimited([]); setReloadKey(k => k + 1); }}>
+            <button className="vsx-btn" style={{ ...pill(false), fontSize: 9 }} onClick={() => { cacheRef.current = {}; retriedRef.current = new Set(); setFailed([]); setRaw({}); setLimited([]); setReloadKey(k => k + 1); }}>
               ↻ RETRY
             </button>
           </div>
         )}
-        {failed.length > 0 && !error && (
+        {(failedShown.length > 0 || benchMissing) && !error && (
           <div style={{ fontSize: 10, color: "#666", fontFamily: "'DM Mono', monospace", marginBottom: 10 }}>
-            {T.noDataFor}: {failed.join(", ")}
+            {benchMissing && <span style={{ color: "#b08d3a" }}>{market.bench} {lang === "en" ? "returned no data → base" : "ohne Daten → Basis"}: {country} ETF (USD) · </span>}
+            {T.noDataFor}: {failedShown.join(", ")}
           </div>
         )}
 
