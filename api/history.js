@@ -15,13 +15,34 @@ import { guard, useQuota, quotaLeft } from "./_guard.js";
 const TD_KEY = process.env.TD_KEY || ""; // Vercel → Settings → Environment Variables
 
 const YAHOO_HOSTS = ["query1.finance.yahoo.com", "query2.finance.yahoo.com"];
+const wait = ms => new Promise(r => setTimeout(r, ms));
 
-const fetchYahoo = async (symbol, range, interval, ohlc = false) => {
+// Yahoo drosselt Cloud-IPs (Vercel) zeitweise mit 429 und lässt einzelne
+// Requests hängen. Früher hieß das: ein Versuch pro Host, kein Timeout — ein
+// kurzer Engpass reichte, und ganze Länder kamen leer zurück. Jetzt: Timeout
+// je Request, bei 429/5xx kurz warten und erneut versuchen, dann der andere Host.
+// Ein 404 heißt "Symbol unbekannt" und wird nicht wiederholt.
+const yahooGet = async (url) => {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 9000);
+  try {
+    return await fetch(url, { signal: ctl.signal, headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" } });
+  } catch { return null; } finally { clearTimeout(timer); }
+};
+
+const fetchYahoo = async (symbol, range, interval, ohlc = false, deadline = Infinity) => {
   for (const host of YAHOO_HOSTS) {
+    if (Date.now() > deadline) break;            // Request-Budget aufgebraucht
     try {
       const url = `https://${host}/v8/finance/chart/${encodeURIComponent(symbol)}?range=${range}&interval=${interval}&events=div%2Csplit`;
-      const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0" } });
-      if (!res.ok) continue;
+      let res = null;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        res = await yahooGet(url);
+        if (res && (res.ok || res.status === 404)) break;
+        if (attempt < 2 && Date.now() < deadline) await wait(700 * (attempt + 1) + Math.random() * 400);
+        else break;
+      }
+      if (!res || !res.ok) continue;
       const json = await res.json();
       const r = json?.chart?.result?.[0];
       const ts = r?.timestamp;
@@ -274,13 +295,13 @@ export default async function handler(req, res) {
   // statt dass der ganze Request in den Vercel-Timeout läuft (504)
   const deadline = Date.now() + 40000;
 
-  // Batches à 6 parallel — schnell genug, ohne Yahoo zu triggern
-  for (let i = 0; i < symbols.length; i += 6) {
-    await Promise.all(symbols.slice(i, i + 6).map(async sym => {
+  // Batches à 4 parallel — mit 6 hat Yahoo bei großen Länderlisten gedrosselt
+  for (let i = 0; i < symbols.length; i += 4) {
+    await Promise.all(symbols.slice(i, i + 4).map(async sym => {
       let series = null;
       if (/-USD$/.test(sym)) series = await fetchBinance(sym, interval, ohlc, full);
       if (!series && /-USD$/.test(sym)) series = await fetchUsdtFallback(sym, interval, ohlc, deadline);
-      if (!series) series = await fetchYahoo(sym, range, interval, ohlc);
+      if (!series) series = await fetchYahoo(sym, range, interval, ohlc, deadline + 12000);
       if (!series) series = await fetchTwelveData(sym, interval, ohlc);
       if (!series) series = await fetchCmc(sym, ohlc);
       if (series) {
@@ -291,7 +312,12 @@ export default async function handler(req, res) {
     }));
   }
 
-  res.setHeader("Cache-Control", "public, s-maxage=43200, stale-while-revalidate=86400");
+  // Vollständige Antworten 12 h cachen. Antworten mit Lücken nur 10 Minuten:
+  // sonst friert ein kurzer Yahoo-Engpass die Lücken für bis zu 36 h im CDN
+  // ein — genau diese Symbolkombination (= dieses Land) bleibt dann leer.
+  res.setHeader("Cache-Control", failed.length
+    ? "public, s-maxage=600, stale-while-revalidate=300"
+    : "public, s-maxage=43200, stale-while-revalidate=86400");
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.status(200).json({ interval, range, ohlc, asOf: Date.now(), failed, names, sources, data,
     quota: { td: quotaLeft("td"), cmc: quotaLeft("cmc") } });
