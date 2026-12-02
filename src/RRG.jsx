@@ -209,16 +209,24 @@ const toWeekly = (series) => {
 
 // Volle RS-Ratio/-Momentum-Serien (für Animate/History-Scrub)
 const computeFull = (series, bench, { window: W, momWindow: M }) => {
-  const bMap = new Map(bench.map(([t, c]) => [new Date(t).toISOString().slice(0, 10), c]));
-  const sMap = new Map(series.map(([t, c]) => [new Date(t).toISOString().slice(0, 10), c]));
+  // AS-OF-ABGLEICH: Zu jedem Basis-Datum gilt der letzte Kurs des Titels an
+  // oder vor diesem Tag. Vorher musste das Datum exakt übereinstimmen — bei
+  // Märkten mit anderem Kalender als die Basis (Saudi-Arabien handelt So–Do,
+  // der Ersatz-ETF Mo–Fr) traf wöchentlich kein einziger Tag, das Land war leer.
+  // Älter als 10 Tage zählt nicht: ein eingestellter Titel wird nicht ewig
+  // fortgeschrieben.
+  const day = t => new Date(t).toISOString().slice(0, 10);
+  const sDays = series.map(([t, c]) => [day(t), c]);
+  const MAX_GAP = 10 * 864e5;
   const rs = []; const ts = []; const px = [];
-  let lastS = null;
-  for (const [t] of bench) {
-    const key = new Date(t).toISOString().slice(0, 10);
-    const b = bMap.get(key);
-    const s = sMap.has(key) ? sMap.get(key) : lastS;
-    if (sMap.has(key)) lastS = sMap.get(key);
-    if (b != null && s != null) { rs.push(100 * s / b); ts.push(t); px.push(s); }
+  let j = -1;
+  for (const [t, b] of bench) {
+    const key = day(t);
+    while (j + 1 < sDays.length && sDays[j + 1][0] <= key) j++;
+    if (j < 0 || b == null) continue;
+    const [sKey, s] = sDays[j];
+    if (s == null || Date.parse(key) - Date.parse(sKey) > MAX_GAP) continue;
+    rs.push(100 * s / b); ts.push(t); px.push(s);
   }
   if (rs.length < W + 4) return null;
 
